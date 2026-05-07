@@ -8,6 +8,9 @@
 
 使用表格型 **Q-Learning** 算法训练 turtlesim 中的小乌龟自主导航到随机目标点，无需任何先验地图信息，完全通过与环境交互学习策略。
 
+<img src="img/image.png" alt="turtlesim_rl" width="400"/>
+
+
 ---
 
 ## 项目结构
