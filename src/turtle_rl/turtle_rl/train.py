@@ -37,58 +37,62 @@ def main():
 
     episode_rewards = []
 
-    for ep in range(1, MAX_EPISODES + 1):
-        # ── 重置环境 ──────────────────────────────────────────────────────────
-        env.reset()
-        env.set_goal() # 每轮开始随机设置新目标位置
+    try:
+        for ep in range(1, MAX_EPISODES + 1):
+            # ── 重置环境 ──────────────────────────────────────────────────────────
+            env.reset()
+            env.set_goal() # 每轮开始随机设置新目标位置
 
-        _, _, distance, angle_error = env.get_state()
-        state     = discretize(distance, angle_error)
-        total_rew = 0.0 # 记录本轮总奖励
+            _, _, distance, angle_error = env.get_state()
+            state     = discretize(distance, angle_error)
+            total_rew = 0.0 # 记录本轮总奖励
 
-        for step in range(MAX_STEPS):
-            # ── 选择动作 ──────────────────────────────────────────────────────
-            action_idx = agent.select_action(state)
-            action     = agent.get_action_values(action_idx)
+            for step in range(MAX_STEPS):
+                # ── 选择动作 ──────────────────────────────────────────────────────
+                action_idx = agent.select_action(state)
+                action     = agent.get_action_values(action_idx)
 
-            # ── 执行动作，获取新状态 ──────────────────────────────────────────
-            (_, _, next_dist, next_angle), reward, done = env.step(action)
-            next_state = discretize(next_dist, next_angle)
+                # ── 执行动作，获取新状态 ──────────────────────────────────────────
+                (_, _, next_dist, next_angle), reward, done = env.step(action)
+                next_state = discretize(next_dist, next_angle)
 
-            # ── 到达目标额外给正奖励（区分目标达成 vs 碰边界） ────────────────
-            if done and next_dist < 0.5:
-                reward += 20.0
+                # ── 到达目标额外给正奖励（区分目标达成 vs 碰边界） ────────────────
+                if done and next_dist < 0.5:
+                    reward += 20.0
 
-            # ── 更新 Q 表 ─────────────────────────────────────────────────────
-            agent.update(state, action_idx, reward, next_state, done)
+                # ── 更新 Q 表 ─────────────────────────────────────────────────────
+                agent.update(state, action_idx, reward, next_state, done)
 
-            state      = next_state
-            total_rew += reward
+                state      = next_state
+                total_rew += reward
 
-            if done:
-                break
+                if done:
+                    break
 
-        # ── episode 结束 ──────────────────────────────────────────────────────
-        agent.decay_epsilon()
-        episode_rewards.append(total_rew)
+            # ── episode 结束 ──────────────────────────────────────────────────────
+            agent.decay_epsilon()
+            episode_rewards.append(total_rew)
 
-        avg_rew = sum(episode_rewards[-20:]) / min(len(episode_rewards), 20)
-        env.get_logger().info(
-            f'Episode {ep:4d}/{MAX_EPISODES} | '
-            f'steps={step+1:3d} | '
-            f'reward={total_rew:7.2f} | '
-            f'avg20={avg_rew:7.2f} | '
-            f'ε={agent.epsilon:.3f}'
-        )
+            avg_rew = sum(episode_rewards[-20:]) / min(len(episode_rewards), 20)
+            env.get_logger().info(
+                f'Episode {ep:4d}/{MAX_EPISODES} | '
+                f'steps={step+1:3d} | '
+                f'reward={total_rew:7.2f} | '
+                f'avg20={avg_rew:7.2f} | '
+                f'ε={agent.epsilon:.3f}'
+            )
 
-        # ── 定期保存 ──────────────────────────────────────────────────────────
-        if ep % SAVE_INTERVAL == 0:
-            agent.save(MODEL_PATH)
-            env.get_logger().info(f'Q 表已保存至 {MODEL_PATH}')
+            # ── 定期保存 ──────────────────────────────────────────────────────────
+            if ep % SAVE_INTERVAL == 0:
+                agent.save(MODEL_PATH)
+                env.get_logger().info(f'Q 表已保存至 {MODEL_PATH}')
 
-    # 训练结束保存最终模型
+    except KeyboardInterrupt:
+        env.get_logger().info('训练被中断，正在保存模型...')
+
+    # 训练结束或中断时保存模型
     agent.save(MODEL_PATH)
-    env.get_logger().info('训练完成，模型已保存。')
+    env.get_logger().info('模型已保存。')
 
     env.destroy_node()
     rclpy.shutdown()
