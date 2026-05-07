@@ -82,12 +82,11 @@ ws00_rl_turtle/
 ### 1. 构建
 
 ```bash
-cd ~/stu_rl/ws00_rl_turtle
 colcon build
 source install/setup.bash
 ```
 
-### 2. 一键启动（推荐）
+### 2. 一键启动（不方便看数据）
 
 ```bash
 ros2 launch turtlesim_bringup bringup.launch.py
@@ -95,7 +94,7 @@ ros2 launch turtlesim_bringup bringup.launch.py
 
 turtlesim 窗口启动后会自动拉起训练节点。
 
-### 3. 分开启动
+### 3. 分开启动(推荐)
 
 ```bash
 # 终端 1
